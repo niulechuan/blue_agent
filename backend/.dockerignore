@@ -1,0 +1,6 @@
+__pycache__/
+*.py[cod]
+.env
+agent.db
+data/
+.pytest_cache/

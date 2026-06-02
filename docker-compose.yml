@@ -1,0 +1,31 @@
+name: ${PROJECT_NAME:-blueagent}
+
+services:
+  backend:
+    build:
+      context: ./backend
+    image: ${BACKEND_IMAGE:-blueagent-backend}
+    container_name: blueagent-backend
+    env_file:
+      - ./backend/.env
+    environment:
+      DB_FILE: /app/data/agent.db
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - backend-data:/app/data
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_BASE: ${VITE_API_BASE:-/api}
+    image: ${FRONTEND_IMAGE:-blueagent-frontend}
+    container_name: blueagent-frontend
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  backend-data:
