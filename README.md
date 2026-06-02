@@ -30,6 +30,11 @@
 - **File Uploads**: Seamlessly upload files, images, or documents to provide rich context to your conversational agent.
 - **Docker-Ready**: Comes with a fully containerized `docker-compose` setup and a `Makefile` for one-click deployment.
 
+## 📸 Screenshots
+
+![Skill Overview](assets/skill.png)
+![Create/Edit Skill](assets/create_skill.png)
+
 ## 🛠️ Tech Stack
 
 **Frontend**

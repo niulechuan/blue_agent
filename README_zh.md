@@ -31,6 +31,11 @@
 - **轻量级且可靠的存储**：默认使用 SQLite 数据库，实现对话记录、技能配置及后台任务状态的持久化。
 - **Docker 支持**：内置 `docker-compose` 和快捷的 `Makefile` 指令，支持一键构建与部署。
 
+## 📸 界面预览
+
+![技能列表展示](assets/skill.png)
+![创建/编辑技能](assets/create_skill.png)
+
 ## 🛠️ 技术栈
 
 **前端 (Frontend)**
