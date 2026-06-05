@@ -32,8 +32,8 @@
 
 ## 📸 Screenshots
 
-![Skill Overview](assets/skill.png)
 ![Create/Edit Skill](assets/create_skill.png)
+![Skill Overview](assets/skill.png)
 
 ## 🛠️ Tech Stack
 

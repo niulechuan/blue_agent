@@ -33,8 +33,8 @@
 
 ## 📸 界面预览
 
-![技能列表展示](assets/skill.png)
 ![创建/编辑技能](assets/create_skill.png)
+![技能列表展示](assets/skill.png)
 
 ## 🛠️ 技术栈
 
