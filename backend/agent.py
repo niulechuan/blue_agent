@@ -7,9 +7,10 @@ from pydantic import BaseModel, create_model, Field
 from typing import Any, Dict, List, Optional
 from langchain_core.tools import StructuredTool
 from langchain_core.messages import HumanMessage, AIMessage, ToolMessage
+from langchain_core.callbacks import BaseCallbackHandler
 from langgraph.prebuilt import create_react_agent
 from dotenv import load_dotenv
-from database import SessionLocal, SkillModel
+from database import SessionLocal, SkillModel, LLMInteractionModel
 
 # Load env variables from .env
 load_dotenv()
@@ -145,7 +146,62 @@ manage_skill_tool = StructuredTool.from_function(
     args_schema=ManageSkillArgs
 )
 
-def chat_with_agent(message: str, history: List[dict], skills: List[dict]):
+class LLMDBCallbackHandler(BaseCallbackHandler):
+    def __init__(self, conversation_id: Optional[int]):
+        self.conversation_id = conversation_id
+        self.prompts = {}
+
+    def on_chat_model_start(self, serialized: Dict[str, Any], messages: List[List[Any]], **kwargs: Any) -> None:
+        run_id = kwargs.get("run_id")
+        prompt_texts = []
+        for msg_list in messages:
+            for m in msg_list:
+                content = getattr(m, 'content', '')
+                m_type = getattr(m, 'type', 'unknown')
+                prompt_texts.append(f"[{m_type}]: {content}")
+        if run_id:
+            self.prompts[run_id] = "\n".join(prompt_texts)
+
+    def on_llm_end(self, response: Any, **kwargs: Any) -> None:
+        run_id = kwargs.get("run_id")
+        prompt_text = self.prompts.pop(run_id, "")
+        
+        response_texts = []
+        if hasattr(response, "generations"):
+            for gen_list in response.generations:
+                for g in gen_list:
+                    if hasattr(g, "message"):
+                        msg = g.message
+                        content = getattr(msg, 'content', '')
+                        tool_calls = getattr(msg, 'tool_calls', [])
+                        if tool_calls:
+                            content = str(content) + "\nTool Calls: " + str(tool_calls)
+                        response_texts.append(str(content))
+                    elif hasattr(g, "text"):
+                        response_texts.append(g.text)
+                    else:
+                        response_texts.append(str(g))
+        else:
+            response_texts.append(str(response))
+            
+        response_text = "\n".join(response_texts)
+        
+        if self.conversation_id:
+            db = SessionLocal()
+            try:
+                interaction = LLMInteractionModel(
+                    conversation_id=self.conversation_id,
+                    prompt=prompt_text,
+                    response=response_text
+                )
+                db.add(interaction)
+                db.commit()
+            except Exception as e:
+                print(f"Error saving LLM interaction: {e}")
+            finally:
+                db.close()
+
+def chat_with_agent(message: str, history: List[dict], skills: List[dict], conversation_id: Optional[int] = None):
     tools = [create_dynamic_tool(skill) for skill in skills]
     # Add built-in capability
     tools.append(manage_skill_tool)
@@ -175,7 +231,12 @@ def chat_with_agent(message: str, history: List[dict], skills: List[dict]):
             
     messages.append(HumanMessage(content=message))
     
-    result = agent_executor.invoke({"messages": messages})
+    callbacks = [LLMDBCallbackHandler(conversation_id)] if conversation_id else []
+    
+    result = agent_executor.invoke(
+        {"messages": messages},
+        config={"callbacks": callbacks}
+    )
     
     # Extract newly added messages
     new_messages = result['messages'][len(messages):]

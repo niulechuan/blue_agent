@@ -170,7 +170,7 @@ def run_chat_task(task_id: str, message: str, conv_id: int):
             })
             
         # Run agent with timeout
-        future = executor.submit(chat_with_agent, message, history, skills)
+        future = executor.submit(chat_with_agent, message, history, skills, conv_id)
         try:
             # 6 minutes timeout
             response = future.result(timeout=360)

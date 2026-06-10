@@ -43,6 +43,14 @@ class MessageModel(Base):
     
     conversation = relationship("ConversationModel", back_populates="messages")
 
+class LLMInteractionModel(Base):
+    __tablename__ = "llm_interactions"
+    
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    conversation_id = Column(Integer, ForeignKey("conversations.id", ondelete="CASCADE"), nullable=True)
+    prompt = Column(Text, nullable=False)
+    response = Column(Text, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
 class TaskModel(Base):
     __tablename__ = "tasks"
     
